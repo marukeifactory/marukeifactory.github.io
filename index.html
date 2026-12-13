@@ -16,8 +16,8 @@
   #startBtn{pointer-events:auto;background:#b23e28;color:#fff;border:none;border-radius:999px;padding:16px 44px;font-size:18px;font-weight:700;cursor:pointer}
   #hint{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(20,16,12,.72);color:#f6efe2;padding:10px 18px;border-radius:999px;font-size:14px;display:none;white-space:nowrap}
   #fallbackBtn{position:absolute;top:70px;left:50%;transform:translateX(-50%);pointer-events:auto;background:rgba(246,239,226,.94);color:#33241a;border:none;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;display:none;cursor:pointer}
-  #bubble{position:absolute;left:50%;bottom:128px;transform:translateX(-50%);width:min(88vw,460px);background:rgba(255,255,255,.96);color:#2b2320;border-radius:18px;padding:16px 18px;font-size:15px;line-height:1.75;display:none;box-shadow:0 8px 28px rgba(0,0,0,.35)}
-  #bubble::after{content:"";position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);border:6px solid transparent;border-top:10px solid rgba(255,255,255,.96);border-bottom:none}
+  #bubble{position:absolute;right:12px;top:15%;width:min(54vw,380px);background:rgba(255,255,255,.96);color:#2b2320;border-radius:18px;padding:16px 18px;font-size:15px;line-height:1.75;display:none;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+  #bubble::after{content:"";position:absolute;left:-10px;top:36px;border:6px solid transparent;border-right:10px solid rgba(255,255,255,.96);border-left:none}
   #buttons{position:absolute;left:0;right:0;bottom:26px;display:none;justify-content:center;gap:10px;padding:0 12px;flex-wrap:wrap}
   #buttons button,#buttons a{pointer-events:auto;background:#b23e28;color:#fff;border:none;border-radius:999px;padding:13px 20px;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
   #buttons .sub{background:rgba(246,239,226,.95);color:#33241a}
@@ -32,7 +32,7 @@
   #trackPanel a{color:#b23e28;font-weight:700}
   #pseudo{position:absolute;inset:0;display:none;background:#1a1512;pointer-events:auto}
   #pseudo img.card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(92vw,560px);border-radius:10px}
-  #pseudo img.maru{position:absolute;left:50%;top:44%;transform:translate(-50%,-96%);width:min(44vw,250px)}
+  #pseudo img.maru{position:absolute;left:20%;top:44%;transform:translate(-50%,-96%);width:min(36vw,210px)}
 </style>
 </head>
 <body>
@@ -63,6 +63,7 @@
     <button id="vcardBtn" class="sub">連絡先を保存</button>
     <button id="ytBtn" class="sub">今週のAIニュース</button>
     <button id="trackBtn" class="sub">TRACK LIST</button>
+    <button id="voiceBtn" class="sub">🔊 声を聞く</button>
   </div>
 </div>
 
@@ -70,17 +71,20 @@
   color-space="sRGB" renderer="colorManagement: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
   <a-assets>
     <img id="maruTex" src="./assets/maru.png">
-    <img id="ringTex" src="./assets/reel_ring.png">
+    <img id="ringTex" src="./assets/reel_disc.png">
+    <img id="maruUpOpen" src="./assets/maru_up_open.png">
+    <img id="maruDown" src="./assets/maru_down.png">
+    <img id="maruDownOpen" src="./assets/maru_down_open.png">
   </a-assets>
   <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
   <a-entity id="target" mindar-image-target="targetIndex: 0">
     <!-- reel rings over the printed reels (target width=1, height=55/91=0.604) -->
-    <a-plane id="ringL" src="#ringTex" transparent="true" width="0.19" height="0.19" position="0.168 0.019 0.005"
+    <a-plane id="ringL" src="#ringTex" transparent="true" width="0.145" height="0.145" position="0.188 0.025 0.005"
       animation="property: rotation; to: 0 0 -360; dur: 2600; easing: linear; loop: true"></a-plane>
-    <a-plane id="ringR" src="#ringTex" transparent="true" width="0.19" height="0.19" position="0.308 0.003 0.005"
+    <a-plane id="ringR" src="#ringTex" transparent="true" width="0.145" height="0.145" position="0.309 0.012 0.005"
       animation="property: rotation; to: 0 0 -360; dur: 3400; easing: linear; loop: true"></a-plane>
     <!-- Maru standing on the top edge center -->
-    <a-plane id="maru" src="#maruTex" transparent="true" width="0.42" height="0.459" position="0 0.30 0.01" scale="0.001 0.001 0.001"></a-plane>
+    <a-plane id="maru" src="#maruTex" transparent="true" width="0.36" height="0.393" position="-0.32 0.085 0.01" scale="0.001 0.001 0.001"></a-plane>
   </a-entity>
 </a-scene>
 
@@ -97,12 +101,24 @@ function typeBubble(text){
   let i = 0;
   const t = setInterval(()=>{ b.textContent = text.slice(0, ++i); if(i >= text.length) clearInterval(t); }, 55);
 }
+const voice = new Audio("./assets/maru_voice.mp3");
+voice.preload = "auto";
+let pawUp = true, mouthOpen = false, talking = false;
+function setFrame(){
+  const id = pawUp ? (mouthOpen ? "#maruUpOpen" : "#maruTex") : (mouthOpen ? "#maruDownOpen" : "#maruDown");
+  $("maru").setAttribute("src", id);
+}
+setInterval(()=>{ pawUp = !pawUp; setFrame(); }, 750);
+setInterval(()=>{ if(talking){ mouthOpen = !mouthOpen; setFrame(); } }, 190);
+voice.addEventListener("ended", ()=>{ talking = false; mouthOpen = false; setFrame(); });
 function speak(){
-  const audio = new Audio("./assets/maru_voice.mp3");
-  audio.play().catch(()=>{
+  voice.currentTime = 0;
+  voice.play().then(()=>{ talking = true; }).catch(()=>{
     if(!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(GREETING);
     u.lang = "ja-JP"; u.rate = 1.05;
+    u.onstart = ()=>{ talking = true; };
+    u.onend = ()=>{ talking = false; mouthOpen = false; setFrame(); };
     speechSynthesis.speak(u);
   });
 }
@@ -117,10 +133,12 @@ function greet(){
 function popMaru(){
   const m = $("maru");
   m.setAttribute("animation__pop", "property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 650; easing: easeOutBack");
-  m.setAttribute("animation__bob", "property: position; from: 0 0.30 0.01; to: 0 0.315 0.01; dur: 1400; dir: alternate; easing: easeInOutSine; loop: true; delay: 700");
+  m.setAttribute("animation__bob", "property: position; from: -0.32 0.085 0.01; to: -0.32 0.098 0.01; dur: 1400; dir: alternate; easing: easeInOutSine; loop: true; delay: 700");
 }
 
 $("startBtn").addEventListener("click", async ()=>{
+  voice.muted = true;
+  voice.play().then(()=>{ voice.pause(); voice.currentTime = 0; voice.muted = false; }).catch(()=>{ voice.muted = false; });
   $("startScreen").style.display = "none";
   $("hint").style.display = "block";
   const scene = $("scene");
@@ -147,6 +165,7 @@ $("vcardBtn").addEventListener("click", ()=>{
   a.download = "kei_maruyama.vcf"; a.click();
   URL.revokeObjectURL(a.href);
 });
+$("voiceBtn").addEventListener("click", speak);
 $("trackBtn").addEventListener("click", ()=>{
   const p = $("trackPanel");
   p.style.display = p.style.display === "block" ? "none" : "block";
