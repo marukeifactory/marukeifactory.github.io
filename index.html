@@ -17,7 +17,7 @@
   #hint{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(20,16,12,.72);color:#f6efe2;padding:10px 18px;border-radius:999px;font-size:14px;display:none;white-space:nowrap}
   #fallbackBtn{position:absolute;top:70px;left:50%;transform:translateX(-50%);pointer-events:auto;background:rgba(246,239,226,.94);color:#33241a;border:none;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;display:none;cursor:pointer}
   #bubble{position:absolute;right:12px;top:15%;width:min(54vw,380px);background:rgba(255,255,255,.96);color:#2b2320;border-radius:18px;padding:16px 18px;font-size:15px;line-height:1.75;display:none;box-shadow:0 8px 28px rgba(0,0,0,.35)}
-  #bubble::after{content:"";position:absolute;left:-10px;top:36px;border:6px solid transparent;border-right:10px solid rgba(255,255,255,.96);border-left:none}
+  #bubble::after{content:"";position:absolute;left:-14px;bottom:30px;border:9px solid transparent;border-right:15px solid rgba(255,255,255,.96);border-left:none}
   #buttons{position:absolute;left:0;right:0;bottom:26px;display:none;justify-content:center;gap:10px;padding:0 12px;flex-wrap:wrap}
   #buttons button,#buttons a{pointer-events:auto;background:#b23e28;color:#fff;border:none;border-radius:999px;padding:13px 20px;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
   #buttons .sub{background:rgba(246,239,226,.95);color:#33241a}
@@ -50,20 +50,11 @@
   </div>
   <div id="bubble"></div>
   <a id="ytCard" target="_blank" rel="noopener"><img alt=""><div class="t"></div><div class="d"></div></a>
-  <div id="trackPanel">
-    <h2>TRACK LIST ｜ 収録内容</h2>
-    <div class="row"><b>01</b>企業研修動画・販促動画の制作<br>伝わりにくい内容を、見て分かる動画にします。</div>
-    <div class="row"><b>02</b>YouTube・SNS動画の制作支援<br>企画から撮影・編集まで伴走します。</div>
-    <div class="row"><b>03</b>オンラインセミナーの配信支援<br>音響と配信の両面から安定した運営を支えます。</div>
-    <div class="row"><b>04</b>AIコンテンツ制作（AIニュース／画像／音楽）<br>生成AIを実務に組み込んだ制作を行います。</div>
-    <div class="row"><a href="https://marukeifactory.myportfolio.com/" target="_blank" rel="noopener">作品を見る（Portfolio）→</a></div>
-  </div>
   <div id="buttons">
-    <a href="https://marukeifactory.myportfolio.com/" target="_blank" rel="noopener">作品を見る</a>
+    <button id="voiceBtn">🔊 声を聴く</button>
     <button id="vcardBtn" class="sub">連絡先を保存</button>
-    <button id="ytBtn" class="sub">今週のAIニュース</button>
-    <button id="trackBtn" class="sub">TRACK LIST</button>
-    <button id="voiceBtn" class="sub">🔊 声を聞く</button>
+    <a href="https://marukeifactory.myportfolio.com/" target="_blank" rel="noopener" class="sub">ポートフォリオへ</a>
+    <button id="noteBtn" class="sub">最新のAIニュース</button>
   </div>
 </div>
 
@@ -82,7 +73,7 @@
     <!-- reel rings over the printed reels (target width=1, height=55/91=0.604) -->
     <a-entity position="0.173 0.027 0.005" rotation="0 0 -4" scale="1 0.93 1"><a-plane id="ringL" src="#ringTex" transparent="true" width="0.130" height="0.130" animation="property: rotation; to: 0 0 -360; dur: 2600; easing: linear; loop: true"></a-plane></a-entity>
     <a-entity position="0.309 0.012 0.005" rotation="0 0 -4" scale="1 0.93 1"><a-plane id="ringR" src="#ringTex" transparent="true" width="0.145" height="0.145" animation="property: rotation; to: 0 0 -360; dur: 3400; easing: linear; loop: true"></a-plane></a-entity>
-    <a-plane id="spec" width="0.23" height="0.09" position="0.185 -0.214 0.006" material="src: #specCanvas; transparent: true"></a-plane>
+    <a-plane id="spec" width="0.21" height="0.085" position="0.135 -0.205 0.006" material="src: #specCanvas; transparent: true"></a-plane>
     <!-- Maru above the name -->
     <a-plane id="maru" src="#maruTex" transparent="true" width="0.36" height="0.393" position="-0.32 0.085 0.01" scale="0.001 0.001 0.001"></a-plane>
   </a-entity>
@@ -112,10 +103,20 @@ function setFrame(){
 }
 setInterval(()=>{ pawUp = !pawUp; setFrame(); }, 750);
 setInterval(()=>{ if(talking){ mouthOpen = !mouthOpen; setFrame(); } }, 190);
-voice.addEventListener("ended", ()=>{ talking = false; mouthOpen = false; setFrame(); bgm.volume = 0.16; });
+voice.addEventListener("ended", ()=>{ talking = false; mouthOpen = false; setFrame(); bgm.volume = 0.16; clearInterval(syncTimer); $("bubble").textContent = GREETING; });
+let syncTimer = null;
 function speak(){
   voice.currentTime = 0;
+  const b = $("bubble"); b.style.display = "block"; b.textContent = "";
+  clearInterval(syncTimer);
+  syncTimer = setInterval(()=>{
+    if(voice.duration > 0){
+      const n = Math.min(GREETING.length, Math.floor(voice.currentTime / voice.duration * GREETING.length) + 1);
+      b.textContent = GREETING.slice(0, n);
+    }
+  }, 80);
   bgm.volume = 0.05; voice.play().then(()=>{ talking = true; }).catch(()=>{
+    clearInterval(syncTimer); typeBubble(GREETING);
     if(!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(GREETING);
     u.lang = "ja-JP"; u.rate = 1.05;
@@ -128,7 +129,6 @@ function greet(){
   if(greeted) return; greeted = true;
   $("hint").style.display = "none";
   $("fallbackBtn").style.display = "none";
-  typeBubble(GREETING);
   speak();
   setTimeout(()=>{ $("buttons").style.display = "flex"; }, 1600);
 }
@@ -169,34 +169,25 @@ $("vcardBtn").addEventListener("click", ()=>{
   URL.revokeObjectURL(a.href);
 });
 $("voiceBtn").addEventListener("click", speak);
-$("trackBtn").addEventListener("click", ()=>{
-  const p = $("trackPanel");
-  p.style.display = p.style.display === "block" ? "none" : "block";
-  $("ytCard").style.display = "none";
-});
-$("ytBtn").addEventListener("click", async ()=>{
-  $("trackPanel").style.display = "none";
+$("noteBtn").addEventListener("click", async ()=>{
   const card = $("ytCard");
   if(card.style.display === "block"){ card.style.display = "none"; return; }
-  card.href = YT_HANDLE_URL;
-  card.querySelector(".t").textContent = "週刊AIニュース（YouTube）";
-  card.querySelector(".d").textContent = "タップでチャンネルへ";
+  card.href = "https://note.com/marukei_factory";
+  card.querySelector(".t").textContent = "AIニュースヘッドライン（note）";
+  card.querySelector(".d").textContent = "最新の記事を確認中…";
   card.querySelector("img").removeAttribute("src");
   card.style.display = "block";
-  if(!YT_CHANNEL_ID) return;
   try{
-    const rss = "https://www.youtube.com/feeds/videos.xml?channel_id=" + YT_CHANNEL_ID;
+    const rss = "https://note.com/marukei_factory/rss";
     const res = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(rss));
     const xml = new DOMParser().parseFromString(await res.text(), "text/xml");
-    const entry = xml.querySelector("entry");
-    if(!entry) return;
-    const vid = entry.querySelector("videoId")?.textContent;
-    card.href = "https://youtu.be/" + vid;
-    card.querySelector("img").src = "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg";
-    card.querySelector(".t").textContent = entry.querySelector("title")?.textContent || "";
-    const pub = entry.querySelector("published")?.textContent;
-    if(pub) card.querySelector(".d").textContent = new Date(pub).toLocaleDateString("ja-JP") + " 公開";
-  }catch(e){ /* keep channel link fallback */ }
+    const item = xml.querySelector("item");
+    if(!item) return;
+    card.href = item.querySelector("link")?.textContent || card.href;
+    card.querySelector(".t").textContent = item.querySelector("title")?.textContent || "AIニュースヘッドライン";
+    const pub = item.querySelector("pubDate")?.textContent;
+    card.querySelector(".d").textContent = (pub ? new Date(pub).toLocaleDateString("ja-JP") + " 公開 ｜ " : "") + "タップで記事へ";
+  }catch(e){ card.querySelector(".d").textContent = "タップでnoteへ"; }
 });
 // car-stereo style spectrum analyzer
 (function(){
