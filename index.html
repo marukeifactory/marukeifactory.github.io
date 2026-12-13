@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MARUKEI FACTORY AR名刺</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;overflow:hidden;background:#111}
+  #ui{position:fixed;inset:0;pointer-events:none;z-index:10}
+  #startScreen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(160deg,#1a1512,#33241a);color:#f6efe2;pointer-events:auto;text-align:center;padding:24px}
+  #startScreen h1{font-size:22px;letter-spacing:.18em}
+  #startScreen p{font-size:14px;line-height:1.8;opacity:.85}
+  #startBtn{pointer-events:auto;background:#b23e28;color:#fff;border:none;border-radius:999px;padding:16px 44px;font-size:18px;font-weight:700;cursor:pointer}
+  #hint{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(20,16,12,.72);color:#f6efe2;padding:10px 18px;border-radius:999px;font-size:14px;display:none;white-space:nowrap}
+  #fallbackBtn{position:absolute;top:70px;left:50%;transform:translateX(-50%);pointer-events:auto;background:rgba(246,239,226,.94);color:#33241a;border:none;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;display:none;cursor:pointer}
+  #bubble{position:absolute;left:50%;bottom:128px;transform:translateX(-50%);width:min(88vw,460px);background:rgba(255,255,255,.96);color:#2b2320;border-radius:18px;padding:16px 18px;font-size:15px;line-height:1.75;display:none;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+  #bubble::after{content:"";position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);border:6px solid transparent;border-top:10px solid rgba(255,255,255,.96);border-bottom:none}
+  #buttons{position:absolute;left:0;right:0;bottom:26px;display:none;justify-content:center;gap:10px;padding:0 12px;flex-wrap:wrap}
+  #buttons button,#buttons a{pointer-events:auto;background:#b23e28;color:#fff;border:none;border-radius:999px;padding:13px 20px;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+  #buttons .sub{background:rgba(246,239,226,.95);color:#33241a}
+  #ytCard{position:absolute;left:50%;bottom:128px;transform:translateX(-50%);width:min(88vw,420px);background:#fff;border-radius:16px;overflow:hidden;display:none;pointer-events:auto;text-decoration:none;color:#2b2320;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+  #ytCard img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+  #ytCard .t{padding:12px 14px;font-size:14px;font-weight:700;line-height:1.5}
+  #ytCard .d{padding:0 14px 12px;font-size:12px;color:#77685c}
+  #trackPanel{position:absolute;inset:auto 12px 92px 12px;max-width:480px;margin:0 auto;background:rgba(246,240,226,.97);border-radius:18px;padding:18px;display:none;pointer-events:auto;color:#2b2320}
+  #trackPanel h2{font-size:15px;letter-spacing:.14em;color:#8a3a22;margin-bottom:10px}
+  #trackPanel .row{padding:9px 0;border-top:1px solid #ddcdb2;font-size:14px;line-height:1.6}
+  #trackPanel .row b{color:#b23e28;margin-right:8px}
+  #trackPanel a{color:#b23e28;font-weight:700}
+  #pseudo{position:absolute;inset:0;display:none;background:#1a1512;pointer-events:auto}
+  #pseudo img.card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(92vw,560px);border-radius:10px}
+  #pseudo img.maru{position:absolute;left:50%;top:44%;transform:translate(-50%,-96%);width:min(44vw,250px)}
+</style>
+</head>
+<body>
+<div id="ui">
+  <div id="startScreen">
+    <h1>MARUKEI FACTORY</h1>
+    <p>AR名刺へようこそ。<br>再生ボタンを押して、名刺の表面にスマホをかざしてください。</p>
+    <button id="startBtn">▶ 再生</button>
+  </div>
+  <div id="hint">名刺の表面にかざしてください</div>
+  <button id="fallbackBtn">認識できない場合はこちら</button>
+  <div id="pseudo">
+    <img class="card" src="./assets/card_front.jpg" alt="">
+    <img class="maru" src="./assets/maru.png" alt="">
+  </div>
+  <div id="bubble"></div>
+  <a id="ytCard" target="_blank" rel="noopener"><img alt=""><div class="t"></div><div class="d"></div></a>
+  <div id="trackPanel">
+    <h2>TRACK LIST ｜ 収録内容</h2>
+    <div class="row"><b>01</b>企業研修動画・販促動画の制作<br>伝わりにくい内容を、見て分かる動画にします。</div>
+    <div class="row"><b>02</b>YouTube・SNS動画の制作支援<br>企画から撮影・編集まで伴走します。</div>
+    <div class="row"><b>03</b>オンラインセミナーの配信支援<br>音響と配信の両面から安定した運営を支えます。</div>
+    <div class="row"><b>04</b>AIコンテンツ制作（AIニュース／画像／音楽）<br>生成AIを実務に組み込んだ制作を行います。</div>
+    <div class="row"><a href="https://marukeifactory.myportfolio.com/" target="_blank" rel="noopener">作品を見る（Portfolio）→</a></div>
+  </div>
+  <div id="buttons">
+    <a href="https://marukeifactory.myportfolio.com/" target="_blank" rel="noopener">作品を見る</a>
+    <button id="vcardBtn" class="sub">連絡先を保存</button>
+    <button id="ytBtn" class="sub">今週のAIニュース</button>
+    <button id="trackBtn" class="sub">TRACK LIST</button>
+  </div>
+</div>
+
+<a-scene id="scene" mindar-image="imageTargetSrc: ./assets/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no"
+  color-space="sRGB" renderer="colorManagement: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-assets>
+    <img id="maruTex" src="./assets/maru.png">
+    <img id="ringTex" src="./assets/reel_ring.png">
+  </a-assets>
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <a-entity id="target" mindar-image-target="targetIndex: 0">
+    <!-- reel rings over the printed reels (target width=1, height=55/91=0.604) -->
+    <a-plane id="ringL" src="#ringTex" transparent="true" width="0.19" height="0.19" position="0.168 0.019 0.005"
+      animation="property: rotation; to: 0 0 -360; dur: 2600; easing: linear; loop: true"></a-plane>
+    <a-plane id="ringR" src="#ringTex" transparent="true" width="0.19" height="0.19" position="0.308 0.003 0.005"
+      animation="property: rotation; to: 0 0 -360; dur: 3400; easing: linear; loop: true"></a-plane>
+    <!-- Maru standing on the top edge center -->
+    <a-plane id="maru" src="#maruTex" transparent="true" width="0.42" height="0.459" position="0 0.30 0.01" scale="0.001 0.001 0.001"></a-plane>
+  </a-entity>
+</a-scene>
+
+<script>
+const GREETING = "こんにちは、マルです！丸山慶は、映像とAIで、企業の「伝わりにくい」を動画にします。裏面のトラックリストも、タップしてみてください。";
+const YT_CHANNEL_ID = ""; // TODO: チャンネルID確定後に設定（RSS取得用）
+const YT_HANDLE_URL = "https://www.youtube.com/@ainewsheadline";
+
+const $ = id => document.getElementById(id);
+let greeted = false, pseudoMode = false;
+
+function typeBubble(text){
+  const b = $("bubble"); b.style.display = "block"; b.textContent = "";
+  let i = 0;
+  const t = setInterval(()=>{ b.textContent = text.slice(0, ++i); if(i >= text.length) clearInterval(t); }, 55);
+}
+function speak(){
+  const audio = new Audio("./assets/maru_voice.mp3");
+  audio.play().catch(()=>{
+    if(!("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(GREETING);
+    u.lang = "ja-JP"; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  });
+}
+function greet(){
+  if(greeted) return; greeted = true;
+  $("hint").style.display = "none";
+  $("fallbackBtn").style.display = "none";
+  typeBubble(GREETING);
+  speak();
+  setTimeout(()=>{ $("buttons").style.display = "flex"; }, 1600);
+}
+function popMaru(){
+  const m = $("maru");
+  m.setAttribute("animation__pop", "property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 650; easing: easeOutBack");
+  m.setAttribute("animation__bob", "property: position; from: 0 0.30 0.01; to: 0 0.315 0.01; dur: 1400; dir: alternate; easing: easeInOutSine; loop: true; delay: 700");
+}
+
+$("startBtn").addEventListener("click", async ()=>{
+  $("startScreen").style.display = "none";
+  $("hint").style.display = "block";
+  const scene = $("scene");
+  try{
+    await scene.systems["mindar-image-system"].start();
+  }catch(e){ /* camera denied etc. -> fallback below */ }
+  setTimeout(()=>{ if(!greeted && !pseudoMode) $("fallbackBtn").style.display = "block"; }, 5000);
+});
+$("target").addEventListener("targetFound", ()=>{ popMaru(); greet(); });
+$("fallbackBtn").addEventListener("click", ()=>{
+  pseudoMode = true;
+  $("fallbackBtn").style.display = "none";
+  $("hint").style.display = "none";
+  $("pseudo").style.display = "block";
+  greet();
+});
+
+$("vcardBtn").addEventListener("click", ()=>{
+  const vcf = ["BEGIN:VCARD","VERSION:3.0","N:丸山;慶;;;","FN:丸山 慶","ORG:Marukei Factory",
+    "TITLE:映像クリエイター／プロデューサー／AIコンテンツクリエーター",
+    "EMAIL;TYPE=WORK:marukeifactory@gmail.com","URL:https://marukeifactory.myportfolio.com/","END:VCARD"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([vcf], {type:"text/vcard"}));
+  a.download = "kei_maruyama.vcf"; a.click();
+  URL.revokeObjectURL(a.href);
+});
+$("trackBtn").addEventListener("click", ()=>{
+  const p = $("trackPanel");
+  p.style.display = p.style.display === "block" ? "none" : "block";
+  $("ytCard").style.display = "none";
+});
+$("ytBtn").addEventListener("click", async ()=>{
+  $("trackPanel").style.display = "none";
+  const card = $("ytCard");
+  if(card.style.display === "block"){ card.style.display = "none"; return; }
+  card.href = YT_HANDLE_URL;
+  card.querySelector(".t").textContent = "週刊AIニュース（YouTube）";
+  card.querySelector(".d").textContent = "タップでチャンネルへ";
+  card.querySelector("img").removeAttribute("src");
+  card.style.display = "block";
+  if(!YT_CHANNEL_ID) return;
+  try{
+    const rss = "https://www.youtube.com/feeds/videos.xml?channel_id=" + YT_CHANNEL_ID;
+    const res = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(rss));
+    const xml = new DOMParser().parseFromString(await res.text(), "text/xml");
+    const entry = xml.querySelector("entry");
+    if(!entry) return;
+    const vid = entry.querySelector("videoId")?.textContent;
+    card.href = "https://youtu.be/" + vid;
+    card.querySelector("img").src = "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg";
+    card.querySelector(".t").textContent = entry.querySelector("title")?.textContent || "";
+    const pub = entry.querySelector("published")?.textContent;
+    if(pub) card.querySelector(".d").textContent = new Date(pub).toLocaleDateString("ja-JP") + " 公開";
+  }catch(e){ /* keep channel link fallback */ }
+});
+</script>
+</body>
+</html>
