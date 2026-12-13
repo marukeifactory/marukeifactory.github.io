@@ -77,11 +77,13 @@
     <img id="maruDownOpen" src="./assets/maru_down_open.png">
   </a-assets>
   <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <canvas id="specCanvas" width="512" height="200" style="display:none"></canvas>
   <a-entity id="target" mindar-image-target="targetIndex: 0">
     <!-- reel rings over the printed reels (target width=1, height=55/91=0.604) -->
-    <a-entity position="0.188 0.025 0.005" rotation="0 0 -4" scale="1 0.93 1"><a-plane id="ringL" src="#ringTex" transparent="true" width="0.145" height="0.145" animation="property: rotation; to: 0 0 -360; dur: 2600; easing: linear; loop: true"></a-plane></a-entity>
+    <a-entity position="0.173 0.027 0.005" rotation="0 0 -4" scale="1 0.93 1"><a-plane id="ringL" src="#ringTex" transparent="true" width="0.130" height="0.130" animation="property: rotation; to: 0 0 -360; dur: 2600; easing: linear; loop: true"></a-plane></a-entity>
     <a-entity position="0.309 0.012 0.005" rotation="0 0 -4" scale="1 0.93 1"><a-plane id="ringR" src="#ringTex" transparent="true" width="0.145" height="0.145" animation="property: rotation; to: 0 0 -360; dur: 3400; easing: linear; loop: true"></a-plane></a-entity>
-    <!-- Maru standing on the top edge center -->
+    <a-plane id="spec" width="0.23" height="0.09" position="0.185 -0.214 0.006" material="src: #specCanvas; transparent: true"></a-plane>
+    <!-- Maru above the name -->
     <a-plane id="maru" src="#maruTex" transparent="true" width="0.36" height="0.393" position="-0.32 0.085 0.01" scale="0.001 0.001 0.001"></a-plane>
   </a-entity>
 </a-scene>
@@ -99,6 +101,8 @@ function typeBubble(text){
   let i = 0;
   const t = setInterval(()=>{ b.textContent = text.slice(0, ++i); if(i >= text.length) clearInterval(t); }, 55);
 }
+const bgm = new Audio("./assets/bgm.mp3");
+bgm.loop = true; bgm.volume = 0.16; bgm.preload = "auto";
 const voice = new Audio("./assets/maru_voice.mp3");
 voice.preload = "auto";
 let pawUp = true, mouthOpen = false, talking = false;
@@ -108,10 +112,10 @@ function setFrame(){
 }
 setInterval(()=>{ pawUp = !pawUp; setFrame(); }, 750);
 setInterval(()=>{ if(talking){ mouthOpen = !mouthOpen; setFrame(); } }, 190);
-voice.addEventListener("ended", ()=>{ talking = false; mouthOpen = false; setFrame(); });
+voice.addEventListener("ended", ()=>{ talking = false; mouthOpen = false; setFrame(); bgm.volume = 0.16; });
 function speak(){
   voice.currentTime = 0;
-  voice.play().then(()=>{ talking = true; }).catch(()=>{
+  bgm.volume = 0.05; voice.play().then(()=>{ talking = true; }).catch(()=>{
     if(!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(GREETING);
     u.lang = "ja-JP"; u.rate = 1.05;
@@ -135,6 +139,7 @@ function popMaru(){
 }
 
 $("startBtn").addEventListener("click", async ()=>{
+  bgm.play().catch(()=>{});
   voice.muted = true;
   voice.play().then(()=>{ voice.pause(); voice.currentTime = 0; voice.muted = false; }).catch(()=>{ voice.muted = false; });
   $("startScreen").style.display = "none";
@@ -193,6 +198,35 @@ $("ytBtn").addEventListener("click", async ()=>{
     if(pub) card.querySelector(".d").textContent = new Date(pub).toLocaleDateString("ja-JP") + " 公開";
   }catch(e){ /* keep channel link fallback */ }
 });
+// car-stereo style spectrum analyzer
+(function(){
+  const cv = document.getElementById("specCanvas"), ctx = cv.getContext("2d");
+  const N = 18, levels = new Array(N).fill(0.2), peaks = new Array(N).fill(0.2);
+  function draw(){
+    ctx.clearRect(0,0,512,200);
+    ctx.fillStyle = "rgba(12,14,16,0.82)";
+    ctx.beginPath(); ctx.roundRect(2,2,508,196,18); ctx.fill();
+    ctx.strokeStyle = "rgba(255,190,90,0.55)"; ctx.lineWidth = 3; ctx.stroke();
+    const bw = 512/N;
+    for(let i=0;i<N;i++){
+      const target = 0.18 + 0.75*Math.abs(Math.sin(Date.now()/280 + i*1.35)) * (0.45+0.55*Math.random());
+      levels[i] += (target-levels[i])*0.35;
+      peaks[i] = Math.max(levels[i], peaks[i]-0.006);
+      const segs = 12, lit = Math.round(levels[i]*segs);
+      for(let s=0;s<segs;s++){
+        const y = 182 - s*14;
+        ctx.fillStyle = s<lit ? (s<7 ? "#39e07a" : s<10 ? "#ffd23e" : "#ff4b3e") : "rgba(255,255,255,0.10)";
+        ctx.fillRect(i*bw+5, y-9, bw-10, 9);
+      }
+      const py = 182 - Math.round(peaks[i]*segs)*14;
+      ctx.fillStyle = "#fff3d6"; ctx.fillRect(i*bw+5, py-3, bw-10, 3);
+    }
+    const tex = document.getElementById("spec")?.getObject3D("mesh")?.material?.map;
+    if(tex) tex.needsUpdate = true;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
 </script>
 </body>
 </html>
