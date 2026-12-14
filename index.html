@@ -73,7 +73,7 @@
     <!-- reel rings over the printed reels (target width=1, height=55/91=0.604) -->
     <a-entity position="0.181 0.028 0.005" rotation="0 0 -4" scale="1 0.95 1"><a-plane id="ringL" src="#ringTex" transparent="true" width="0.125" height="0.125" animation="property: rotation; to: 0 0 -360; dur: 2600; easing: linear; loop: true"></a-plane></a-entity>
     <a-entity position="0.312 0.022 0.005" rotation="0 0 -4" scale="1 0.95 1"><a-plane id="ringR" src="#ringTex" transparent="true" width="0.125" height="0.125" animation="property: rotation; to: 0 0 -360; dur: 3400; easing: linear; loop: true"></a-plane></a-entity>
-    <a-plane id="spec" width="0.21" height="0.105" position="0.135 -0.222 0.006" material="src: #specCanvas; transparent: true"></a-plane>
+    <a-plane id="spec" width="0.21" height="0.105" position="0.135 -0.222 0.006" material="src: #specCanvas; transparent: true; opacity: 0.78"></a-plane>
     <!-- Maru above the name -->
     <a-plane id="maru" src="#maruTex" transparent="true" width="0.36" height="0.393" position="-0.32 0.085 0.01" scale="0.001 0.001 0.001"></a-plane>
   </a-entity>
@@ -204,7 +204,7 @@ window.addEventListener("pagehide", ()=>{ bgm.pause(); voice.pause(); });
   const N = 18, levels = new Array(N).fill(0.2), peaks = new Array(N).fill(0.2);
   function draw(){
     ctx.clearRect(0,0,512,200);
-    ctx.fillStyle = "rgba(12,14,16,0.82)";
+    ctx.fillStyle = "rgba(12,14,16,0.55)";
     ctx.beginPath(); ctx.roundRect(2,2,508,196,18); ctx.fill();
     ctx.strokeStyle = "rgba(255,190,90,0.55)"; ctx.lineWidth = 3; ctx.stroke();
     const bw = 512/N;
