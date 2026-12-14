@@ -116,9 +116,8 @@ let syncTimer = null, hideTimer = null;
 function speak(){
   clearTimeout(hideTimer);
   const b = $("bubble"); b.style.display = "block"; b.textContent = "";
-  voice.pause();
   voice.muted = false; voice.volume = 1;
-  try{ voice.currentTime = 0; }catch(e){}
+  if(voice.currentTime > 0.1){ voice.pause(); try{ voice.currentTime = 0; }catch(e){} }
   bgm.volume = 0.05;
   const startedAt = Date.now();
   clearInterval(syncTimer);
@@ -138,8 +137,7 @@ function speak(){
     u.onend = ()=>{ talking = false; mouthOpen = false; setFrame(); };
     speechSynthesis.speak(u);
   });
-  if(voice.readyState >= 3) doPlay();
-  else { voice.load(); voice.addEventListener("canplay", doPlay, {once:true}); }
+  doPlay();
 }
 function greet(){
   if(greeted) return; greeted = true;
@@ -155,8 +153,6 @@ function popMaru(){
 
 $("startBtn").addEventListener("click", async ()=>{
   bgm.play().catch(()=>{});
-  voice.muted = true;
-  voice.play().then(()=>{ voice.pause(); voice.currentTime = 0; voice.muted = false; }).catch(()=>{ voice.muted = false; });
   $("startScreen").style.display = "none";
   $("hint").style.display = "block";
   const scene = $("scene");
