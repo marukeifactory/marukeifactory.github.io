@@ -123,7 +123,7 @@ function speak(){
     if(pos >= dur){ clearInterval(syncTimer); b.textContent = GREETING;
       hideTimer = setTimeout(()=>{ b.style.display = "none"; }, 2000); }
   }, 80);
-  voice.play().then(()=>{ talking = true; }).catch(()=>{
+  const doPlay = ()=> voice.play().then(()=>{ talking = true; }).catch(()=>{
     if(!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(GREETING);
     u.lang = "ja-JP"; u.rate = 1.05;
@@ -131,13 +131,14 @@ function speak(){
     u.onend = ()=>{ talking = false; mouthOpen = false; setFrame(); };
     speechSynthesis.speak(u);
   });
+  if(voice.readyState >= 3) doPlay();
+  else { voice.load(); voice.addEventListener("canplay", doPlay, {once:true}); }
 }
 function greet(){
   if(greeted) return; greeted = true;
   $("hint").style.display = "none";
   $("fallbackBtn").style.display = "none";
-  speak();
-  setTimeout(()=>{ $("buttons").style.display = "flex"; }, 1600);
+  setTimeout(()=>{ $("buttons").style.display = "flex"; }, 600);
 }
 function popMaru(){
   const m = $("maru");
@@ -176,26 +177,17 @@ $("vcardBtn").addEventListener("click", ()=>{
   URL.revokeObjectURL(a.href);
 });
 $("voiceBtn").addEventListener("click", speak);
-$("noteBtn").addEventListener("click", async ()=>{
-  const card = $("ytCard");
-  if(card.style.display === "block"){ card.style.display = "none"; return; }
-  card.href = "https://note.com/marukei_factory";
-  card.querySelector(".t").textContent = "AIニュースヘッドライン（note）";
-  card.querySelector(".d").textContent = "最新の記事を確認中…";
-  card.querySelector("img").removeAttribute("src");
-  card.style.display = "block";
+let noteUrl = "https://note.com/marukei_factory";
+(async ()=>{
   try{
     const rss = "https://note.com/marukei_factory/rss";
     const res = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(rss));
     const xml = new DOMParser().parseFromString(await res.text(), "text/xml");
-    const item = xml.querySelector("item");
-    if(!item) return;
-    card.href = item.querySelector("link")?.textContent || card.href;
-    card.querySelector(".t").textContent = item.querySelector("title")?.textContent || "AIニュースヘッドライン";
-    const pub = item.querySelector("pubDate")?.textContent;
-    card.querySelector(".d").textContent = (pub ? new Date(pub).toLocaleDateString("ja-JP") + " 公開 ｜ " : "") + "タップで記事へ";
-  }catch(e){ card.querySelector(".d").textContent = "タップでnoteへ"; }
-});
+    const link = xml.querySelector("item link")?.textContent;
+    if(link) noteUrl = link;
+  }catch(e){}
+})();
+$("noteBtn").addEventListener("click", ()=>{ window.open(noteUrl, "_blank", "noopener"); });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ bgm.pause(); voice.pause(); } });
 window.addEventListener("pagehide", ()=>{ bgm.pause(); voice.pause(); });
 // car-stereo style spectrum analyzer
