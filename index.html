@@ -107,18 +107,23 @@ setInterval(()=>{ if(talking){ mouthOpen = !mouthOpen; setFrame(); } }, 190);
 voice.addEventListener("ended", ()=>{ talking = false; mouthOpen = false; setFrame(); bgm.volume = 0.16; clearInterval(syncTimer); $("bubble").textContent = GREETING; hideTimer = setTimeout(()=>{ $("bubble").style.display = "none"; }, 2000); });
 let syncTimer = null, hideTimer = null;
 function speak(){
-  voice.currentTime = 0;
   clearTimeout(hideTimer);
   const b = $("bubble"); b.style.display = "block"; b.textContent = "";
+  voice.pause();
+  voice.muted = false; voice.volume = 1;
+  try{ voice.currentTime = 0; }catch(e){}
+  bgm.volume = 0.05;
+  const startedAt = Date.now();
   clearInterval(syncTimer);
   syncTimer = setInterval(()=>{
-    if(voice.duration > 0){
-      const n = Math.min(GREETING.length, Math.floor(voice.currentTime / voice.duration * GREETING.length) + 1);
-      b.textContent = GREETING.slice(0, n);
-    }
+    const dur = (voice.duration > 0 && isFinite(voice.duration)) ? voice.duration : 16.9;
+    const pos = voice.paused ? (Date.now()-startedAt)/1000 : voice.currentTime;
+    const n = Math.min(GREETING.length, Math.floor(pos / dur * GREETING.length) + 1);
+    b.textContent = GREETING.slice(0, n);
+    if(pos >= dur){ clearInterval(syncTimer); b.textContent = GREETING;
+      hideTimer = setTimeout(()=>{ b.style.display = "none"; }, 2000); }
   }, 80);
-  bgm.volume = 0.05; voice.play().then(()=>{ talking = true; }).catch(()=>{
-    clearInterval(syncTimer); typeBubble(GREETING);
+  voice.play().then(()=>{ talking = true; }).catch(()=>{
     if(!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(GREETING);
     u.lang = "ja-JP"; u.rate = 1.05;
