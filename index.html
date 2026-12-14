@@ -80,7 +80,7 @@
 </a-scene>
 
 <script>
-const GREETING = "こんにちは、マルです！ぼくは、丸山さんのサポートAIエージェントです。丸山さんは、映像とAIで、企業の「伝わりにくい」を動画にします。裏面のトラックリストも、タップしてみてください。";
+const GREETING = "こんにちは、マルです！ぼくは、丸山さんのサポートAIエージェントです。丸山さんは、映像とAIで、企業の「伝わりにくい」を動画にします。裏面のトラックリストも、見てください。";
 const YT_CHANNEL_ID = ""; // TODO: チャンネルID確定後に設定（RSS取得用）
 const YT_HANDLE_URL = "https://www.youtube.com/@ainewsheadline";
 
@@ -122,7 +122,7 @@ function speak(){
   const startedAt = Date.now();
   clearInterval(syncTimer);
   syncTimer = setInterval(()=>{
-    const dur = (voice.duration > 0 && isFinite(voice.duration)) ? voice.duration : 16.9;
+    const dur = (voice.duration > 0 && isFinite(voice.duration)) ? voice.duration : 16.4;
     const pos = voice.paused ? (Date.now()-startedAt)/1000 : voice.currentTime;
     const n = Math.min(GREETING.length, Math.floor(pos / dur * GREETING.length) + 1);
     b.textContent = GREETING.slice(0, n);
