@@ -18,7 +18,7 @@
   #fallbackBtn{position:absolute;top:70px;left:50%;transform:translateX(-50%);pointer-events:auto;background:rgba(246,239,226,.94);color:#33241a;border:none;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;display:none;cursor:pointer}
   #bubble{position:absolute;right:12px;top:15%;width:min(54vw,380px);background:rgba(255,255,255,.96);color:#2b2320;border-radius:18px;padding:16px 18px;font-size:15px;line-height:1.75;display:none;box-shadow:0 8px 28px rgba(0,0,0,.35)}
   #bubble::after{content:"";position:absolute;left:-14px;bottom:30px;border:9px solid transparent;border-right:15px solid rgba(255,255,255,.96);border-left:none}
-  #buttons{position:absolute;left:0;right:0;bottom:26px;display:none;justify-content:center;gap:10px;padding:0 12px;flex-wrap:wrap}
+  #buttons{position:absolute;left:0;right:0;bottom:26px;display:none;justify-content:center;gap:10px;padding:0 12px;flex-wrap:wrap;z-index:5}
   #buttons button,#buttons a{pointer-events:auto;background:#b23e28;color:#fff;border:none;border-radius:999px;padding:13px 20px;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
   #buttons .sub{background:rgba(246,239,226,.95);color:#33241a}
   #ytCard{position:absolute;left:50%;bottom:128px;transform:translateX(-50%);width:min(88vw,420px);background:#fff;border-radius:16px;overflow:hidden;display:none;pointer-events:auto;text-decoration:none;color:#2b2320;box-shadow:0 8px 28px rgba(0,0,0,.35)}
@@ -649,10 +649,13 @@ $("vcardBtn").addEventListener("click", ()=>{
     " /EaB0/Gj+I0wAdKBQOlAoEKOtL3NIOtL3NIY4dKeOtMHSnjrQIeOlLSDpS0CEPT8aF+/+FB6fj",
     " Qv3/wAKAH0UUUAFFFFABRRRQB//2Q==",
     "END:VCARD"].join("\r\n");
+  const url = URL.createObjectURL(new Blob([vcf], {type:"text/vcard;charset=utf-8"}));
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([vcf], {type:"text/vcard;charset=utf-8"}));
-  a.download = "kei_maruyama.vcf"; a.click();
-  URL.revokeObjectURL(a.href);
+  a.href = url;
+  a.download = "kei_maruyama.vcf";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ a.remove(); URL.revokeObjectURL(url); }, 4000);
 });
 $("voiceBtn").addEventListener("click", speak);
 let noteUrl = "https://note.com/marukei_factory";
