@@ -171,6 +171,8 @@ $("fallbackBtn").addEventListener("click", ()=>{
 });
 
 $("vcardBtn").addEventListener("click", ()=>{
+  window.location.href = "./kei_maruyama.vcf";
+  return;
   const vcf = ["BEGIN:VCARD","VERSION:3.0","N;CHARSET=UTF-8:丸山;慶;;;","FN;CHARSET=UTF-8:丸山 慶","ORG:Marukei Factory",
     "TITLE;CHARSET=UTF-8:映像クリエイター／プロデューサー／AIコンテンツクリエーター",
     "EMAIL;TYPE=WORK:marukeifactory@gmail.com","URL:https://marukeifactory.myportfolio.com/",
